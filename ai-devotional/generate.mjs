@@ -130,3 +130,22 @@ const output = {
 const outPath = path.join(process.cwd(), "ai-devotional", "sample-output.json");
 fs.writeFileSync(outPath, JSON.stringify(output, null, 2));
 console.log(`Saved ${outPath}`);
+
+const historyPath = path.join(process.cwd(), "ai-devotional", "history.json");
+let history = [];
+if (fs.existsSync(historyPath)) {
+  try {
+    const existing = JSON.parse(fs.readFileSync(historyPath, "utf8"));
+    if (Array.isArray(existing)) history = existing;
+  } catch {
+    history = [];
+  }
+}
+
+const entryDate = output.generatedAt.slice(0, 10);
+history = history.filter((item) => (item.generatedAt || "").slice(0, 10) !== entryDate);
+history.unshift(output);
+history = history.slice(0, 90);
+
+fs.writeFileSync(historyPath, JSON.stringify(history, null, 2));
+console.log(`Updated ${historyPath} (${history.length} entries)`);
