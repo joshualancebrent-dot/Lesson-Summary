@@ -49,73 +49,6 @@ const scriptureHint = targetScripture
   ? ` Anchor around ${targetScripture} unless a closer public-domain passage fits better.`
   : "";
 
-const response = await fetch(
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey
-    },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: systemInstruction }]
-      },
-      contents: [
-        {
-          parts: [
-            {
-              text: `Write one devotional entry about this real-life struggle: ${theme}.${scriptureHint} Return JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`
-            }
-          ]
-        }
-      ],
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.8,
-        maxOutputTokens: 2048
-      }
-    })
-  }
-);
-
-if (!response.ok) {
-  const errText = await response.text();
-  throw new Error(`Gemini API error ${response.status}: ${errText}`);
-}
-
-const data = await response.json();
-const candidate = data.candidates?.[0];
-const raw = candidate?.content?.parts
-  ?.map((p) => p?.text || "")
-  .join("")
-  .trim();
-
-if (!raw) {
-  console.error(
-    "Gemini response metadata:",
-    JSON.stringify({
-      promptFeedback: data.promptFeedback ?? null,
-      finishReason: candidate?.finishReason ?? null,
-      partsCount: candidate?.content?.parts?.length ?? 0
-    })
-  );
-  throw new Error("Empty response from Gemini");
-}
-
-const cleaned = raw.replace(/^```json\s*|\s*```$/g, "").trim();
-const parsed = JSON.parse(cleaned);
-const output = {
-  persona: persona.name,
-  theme,
-  plannedScripture: targetScripture || null,
-  generatedAt: new Date().toISOString(),
-  ...parsed
-};
-
-const outPath = path.join(process.cwd(), "ai-devotional", "sample-output.json");
-fs.writeFileSync(outPath, JSON.stringify(output, null, 2));
-console.log(`Saved ${outPath}`);
 const endpoint =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
@@ -164,3 +97,36 @@ for (let attempt = 1; attempt <= maxAttempts; attempt++) {
   console.warn(`Gemini returned ${response.status} on attempt ${attempt}; retrying in ${delayMs}ms...`);
   await new Promise((resolve) => setTimeout(resolve, delayMs));
 }
+
+const data = await response.json();
+const candidate = data.candidates?.[0];
+const raw = candidate?.content?.parts
+  ?.map((p) => p?.text || "")
+  .join("")
+  .trim();
+
+if (!raw) {
+  console.error(
+    "Gemini response metadata:",
+    JSON.stringify({
+      promptFeedback: data.promptFeedback ?? null,
+      finishReason: candidate?.finishReason ?? null,
+      partsCount: candidate?.content?.parts?.length ?? 0
+    })
+  );
+  throw new Error("Empty response from Gemini");
+}
+
+const cleaned = raw.replace(/^```json\s*|\s*```$/g, "").trim();
+const parsed = JSON.parse(cleaned);
+const output = {
+  persona: persona.name,
+  theme,
+  plannedScripture: targetScripture || null,
+  generatedAt: new Date().toISOString(),
+  ...parsed
+};
+
+const outPath = path.join(process.cwd(), "ai-devotional", "sample-output.json");
+fs.writeFileSync(outPath, JSON.stringify(output, null, 2));
+console.log(`Saved ${outPath}`);
