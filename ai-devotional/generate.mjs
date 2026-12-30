@@ -116,3 +116,51 @@ const output = {
 const outPath = path.join(process.cwd(), "ai-devotional", "sample-output.json");
 fs.writeFileSync(outPath, JSON.stringify(output, null, 2));
 console.log(`Saved ${outPath}`);
+const endpoint =
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+
+const payload = JSON.stringify({
+  systemInstruction: {
+    parts: [{ text: systemInstruction }]
+  },
+  contents: [
+    {
+      parts: [
+        {
+          text: `Write one devotional entry about this real-life struggle: ${theme}.${scriptureHint} Return JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`
+        }
+      ]
+    }
+  ],
+  generationConfig: {
+    responseMimeType: "application/json",
+    temperature: 0.8,
+    maxOutputTokens: 2048
+  }
+});
+
+let response;
+const maxAttempts = 4;
+
+for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey
+    },
+    body: payload
+  });
+
+  if (response.ok) break;
+
+  const retryable = response.status === 503 || response.status === 429 || response.status >= 500;
+  if (!retryable || attempt === maxAttempts) {
+    const errText = await response.text();
+    throw new Error(`Gemini API error ${response.status}: ${errText}`);
+  }
+
+  const delayMs = attempt * 2500;
+  console.warn(`Gemini returned ${response.status} on attempt ${attempt}; retrying in ${delayMs}ms...`);
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
+}
