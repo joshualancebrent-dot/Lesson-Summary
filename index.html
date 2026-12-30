@@ -346,40 +346,54 @@
       return card;
     }
 
+    function normalizeDevotionalItem(item) {
+      const dateStr = item.generatedAt ? item.generatedAt.slice(0, 10) : 'Daily Reading';
+      const combinedReflection = [
+        cleanEmDashes(item.openingScene || ''),
+        cleanEmDashes(item.reflection || '')
+      ].filter(Boolean).join('\n\n');
+
+      return {
+        date: dateStr,
+        theme: item.theme ? cleanEmDashes(item.theme) : '',
+        authorName: item.persona || 'DayBreak AI',
+        scriptureRef: item.scriptureReference || '',
+        scriptureQuote: cleanEmDashes(item.scriptureText || ''),
+        en: {
+          title: cleanEmDashes(item.title || 'Untitled Devotional'),
+          reflection: combinedReflection,
+          prayer: cleanEmDashes(item.prayer || '')
+        }
+      };
+    }
+
     async function loadDynamicDevotionals() {
       const feedContainer = document.getElementById('devotional-feed');
       if (!feedContainer) return;
 
       try {
-        const res = await fetch('./ai-devotional/sample-output.json', { cache: 'no-store' });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+        let items = [];
+        const historyRes = await fetch('./ai-devotional/history.json', { cache: 'no-store' });
+
+        if (historyRes.ok) {
+          const parsed = await historyRes.json();
+          if (Array.isArray(parsed)) items = parsed;
+        } else {
+          const res = await fetch('./ai-devotional/sample-output.json', { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const single = await res.json();
+          if (single && single.title) items = [single];
         }
 
-        const item = await res.json();
-        if (!item || !item.title) {
+        if (items.length === 0) {
           feedContainer.innerHTML = `<div class="card"><p>No devotional generated yet.</p></div>`;
           return;
         }
 
-        const dateStr = item.generatedAt ? item.generatedAt.slice(0, 10) : 'Daily Reading';
+        const normalized = items.map(normalizeDevotionalItem);
+        const latest = normalized[0];
+        const previousList = normalized.slice(1);
         const todayStr = getLocalTodayString();
-        const combinedReflection = [
-          cleanEmDashes(item.openingScene || ''),
-          cleanEmDashes(item.reflection || '')
-        ].filter(Boolean).join('\n\n');
-
-        const devotionalDoc = {
-          date: dateStr,
-          authorName: item.persona || 'DayBreak AI',
-          scriptureRef: item.scriptureReference || '',
-          scriptureQuote: cleanEmDashes(item.scriptureText || ''),
-          en: {
-            title: cleanEmDashes(item.title),
-            reflection: combinedReflection,
-            prayer: cleanEmDashes(item.prayer || '')
-          }
-        };
 
         feedContainer.innerHTML = '';
 
@@ -393,15 +407,47 @@
         viewStatus.style.fontSize = '0.9rem';
         viewStatus.style.fontWeight = '600';
         viewStatus.style.color = 'var(--text-muted)';
-        viewStatus.textContent = item.theme
-          ? `Theme: ${cleanEmDashes(item.theme)}`
-          : `Devotional (${dateStr})`;
+        viewStatus.textContent = latest.theme
+          ? `Theme: ${latest.theme}`
+          : `Devotional (${latest.date})`;
 
         statusBar.appendChild(viewStatus);
         feedContainer.appendChild(statusBar);
 
-        const badgeLabel = dateStr === todayStr ? `Today • ${dateStr}` : dateStr;
-        feedContainer.appendChild(createDevotionalCard(devotionalDoc, badgeLabel));
+        const badgeLabel = latest.date === todayStr ? `Today • ${latest.date}` : latest.date;
+        feedContainer.appendChild(createDevotionalCard(latest, badgeLabel));
+
+        if (previousList.length > 0) {
+          const toggleWrapper = document.createElement('div');
+          toggleWrapper.style.textAlign = 'center';
+          toggleWrapper.style.margin = '1.25rem 0';
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = 'btn-primary';
+          toggleBtn.textContent = `View Previous Devotionals (${previousList.length})`;
+
+          const previousContainer = document.createElement('div');
+          previousContainer.id = 'previous-devotionals-list';
+          previousContainer.style.display = 'none';
+          previousContainer.style.marginTop = '1rem';
+
+          previousList.forEach((doc) => {
+            previousContainer.appendChild(createDevotionalCard(doc));
+          });
+
+          toggleBtn.addEventListener('click', () => {
+            const isHidden = previousContainer.style.display === 'none';
+            previousContainer.style.display = isHidden ? 'block' : 'none';
+            toggleBtn.textContent = isHidden
+              ? 'Hide Previous Devotionals'
+              : `View Previous Devotionals (${previousList.length})`;
+          });
+
+          toggleWrapper.appendChild(toggleBtn);
+          feedContainer.appendChild(toggleWrapper);
+          feedContainer.appendChild(previousContainer);
+        }
       } catch (error) {
         console.error("Error loading devotional JSON:", error);
         feedContainer.innerHTML = `<div class="card"><p style="color: red;">Failed to load daily devotional.</p></div>`;
