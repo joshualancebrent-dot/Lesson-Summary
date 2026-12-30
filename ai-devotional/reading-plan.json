@@ -1,1 +1,54 @@
 
+{
+  "months": {
+    "01": {
+      "topic": "Surrendering to Christ at the start of the year",
+      "scripture": "Romans 12:1-2"
+    },
+    "02": {
+      "topic": "Learning gentleness and humility under pressure",
+      "scripture": "Matthew 11:28-30"
+    },
+    "03": {
+      "topic": "Listening prayer and quiet dependence",
+      "scripture": "Psalm 46:10"
+    },
+    "04": {
+      "topic": "Grace in weakness and unfinished growth",
+      "scripture": "2 Corinthians 12:9"
+    },
+    "05": {
+      "topic": "Guarding speech and practicing patience",
+      "scripture": "James 1:19-20"
+    },
+    "06": {
+      "topic": "Hidden service and everyday kindness",
+      "scripture": "Mark 10:45"
+    },
+    "07": {
+      "topic": "Trusting providence when plans shift",
+      "scripture": "Proverbs 3:5-6"
+    },
+    "08": {
+      "topic": "Forgiveness and letting go of resentment",
+      "scripture": "Ephesians 4:31-32"
+    },
+    "09": {
+      "topic": "Integrity when no one is watching",
+      "scripture": "Luke 16:10"
+    },
+    "10": {
+      "topic": "Courage to stand for truth with warmth",
+      "scripture": "1 Peter 3:15"
+    },
+    "11": {
+      "topic": "Gratitude in scarcity and waiting",
+      "scripture": "1 Thessalonians 5:16-18"
+    },
+    "12": {
+      "topic": "Abiding in Christ and finishing with hope",
+      "scripture": "John 15:4-5"
+    }
+  },
+  "dates": {}
+}
