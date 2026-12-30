@@ -72,7 +72,8 @@ const response = await fetch(
       ],
       generationConfig: {
         responseMimeType: "application/json",
-        temperature: 0.8
+        temperature: 0.8,
+        maxOutputTokens: 2048
       }
     })
   }
@@ -84,8 +85,21 @@ if (!response.ok) {
 }
 
 const data = await response.json();
-const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
+const candidate = data.candidates?.[0];
+const raw = candidate?.content?.parts
+  ?.map((p) => p?.text || "")
+  .join("")
+  .trim();
+
 if (!raw) {
+  console.error(
+    "Gemini response metadata:",
+    JSON.stringify({
+      promptFeedback: data.promptFeedback ?? null,
+      finishReason: candidate?.finishReason ?? null,
+      partsCount: candidate?.content?.parts?.length ?? 0
+    })
+  );
   throw new Error("Empty response from Gemini");
 }
 
