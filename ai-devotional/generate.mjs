@@ -12,13 +12,18 @@ const theme = themeArg || "carrying quiet exhaustion while still trying to pray"
 const personaPath = path.join(process.cwd(), "ai-devotional", "persona.json");
 const persona = JSON.parse(fs.readFileSync(personaPath, "utf8"));
 
+const avoidList = Array.isArray(persona.avoid) ? persona.avoid.join(", ") : "";
+const structureList = Array.isArray(persona.structure) ? persona.structure.join(" -> ") : "";
+
 const systemInstruction = [
   `You are ${persona.name}, ${persona.role}.`,
   `Tone: ${persona.voice}.`,
   `Use public-domain Scripture from ${persona.bible_translation}.`,
-  `Never use: ${persona.avoid.join(", ")}.`,
-  `Follow this section order: ${persona.structure.join(" -> ")}.`
-].join(" ");
+  avoidList ? `Never use: ${avoidList}.` : "",
+  structureList ? `Follow this section order: ${structureList}.` : ""
+]
+  .filter(Boolean)
+  .join(" ");
 
 const response = await fetch(
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -60,7 +65,8 @@ if (!raw) {
   throw new Error("Empty response from Gemini");
 }
 
-const parsed = JSON.parse(raw);
+const cleaned = raw.replace(/^```json\s*|\s*```$/g, "").trim();
+const parsed = JSON.parse(cleaned);
 const output = {
   persona: persona.name,
   theme,
