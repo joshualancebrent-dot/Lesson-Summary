@@ -479,6 +479,31 @@
 
         renderLatestView();
 
+
+        async function loadAiSampleDevotional() {
+  try {
+    const res = await fetch('./ai-devotional/sample-output.json', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const item = await res.json();
+    if (!item || !item.title) return null;
+
+    return {
+      date: item.generatedAt ? item.generatedAt.slice(0, 10) : 'AI Sample',
+      authorName: item.persona ? `${item.persona} (AI Devotional)` : 'AI Devotional',
+      scriptureRef: item.scriptureReference || '',
+      scriptureQuote: item.scriptureText || '',
+      en: {
+        title: item.title,
+        reflection: [item.openingScene, item.reflection].filter(Boolean).join('\n\n'),
+        prayer: item.prayer || ''
+      }
+    };
+  } catch (err) {
+    console.warn('Could not load sample-output.json:', err);
+    return null;
+  }
+}
+
         // Previous Devotionals Toggle
         if (previousList.length > 0) {
           const toggleWrapper = document.createElement('div');
