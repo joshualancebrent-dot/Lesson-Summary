@@ -52,58 +52,68 @@ const scriptureHint = targetScripture
 const endpoint =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
-const payload = JSON.stringify({
-  systemInstruction: {
-    parts: [{ text: systemInstruction }]
-  },
-  contents: [
-    {
-      parts: [
-        {
-          text: `Write one devotional entry about this real-life struggle: ${theme}.${scriptureHint} Return JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`
-        }
-      ]
-    }
-  ],
-  generationConfig: {
-    responseMimeType: "application/json",
-    temperature: 0.8,
-    maxOutputTokens: 2048
-  }
-});
-
-let response;
-const maxAttempts = 4;
-
-for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-  response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey
+async function requestDevotional(promptText, temperature) {
+  const payload = JSON.stringify({
+    systemInstruction: {
+      parts: [{ text: systemInstruction }]
     },
-    body: payload
+    contents: [
+      {
+        parts: [{ text: promptText }]
+      }
+    ],
+    generationConfig: {
+      responseMimeType: "application/json",
+      temperature,
+      maxOutputTokens: 2048
+    }
   });
 
-  if (response.ok) break;
+  let response;
+  const maxAttempts = 4;
 
-  const retryable = response.status === 503 || response.status === 429 || response.status >= 500;
-  if (!retryable || attempt === maxAttempts) {
-    const errText = await response.text();
-    throw new Error(`Gemini API error ${response.status}: ${errText}`);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: payload
+    });
+
+    if (response.ok) break;
+
+    const retryable = response.status === 503 || response.status === 429 || response.status >= 500;
+    if (!retryable || attempt === maxAttempts) {
+      const errText = await response.text();
+      throw new Error(`Gemini API error ${response.status}: ${errText}`);
+    }
+
+    const delayMs = attempt * 2500;
+    console.warn(`Gemini returned ${response.status} on attempt ${attempt}; retrying in ${delayMs}ms...`);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
   }
 
-  const delayMs = attempt * 2500;
-  console.warn(`Gemini returned ${response.status} on attempt ${attempt}; retrying in ${delayMs}ms...`);
-  await new Promise((resolve) => setTimeout(resolve, delayMs));
+  const data = await response.json();
+  const candidate = data.candidates?.[0];
+  const raw = candidate?.content?.parts
+    ?.map((p) => p?.text || "")
+    .join("")
+    .trim();
+
+  return { data, candidate, raw };
 }
 
-const data = await response.json();
-const candidate = data.candidates?.[0];
-const raw = candidate?.content?.parts
-  ?.map((p) => p?.text || "")
-  .join("")
-  .trim();
+const basePrompt = `Write one devotional entry about this real-life struggle: ${theme}.${scriptureHint} Return JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`;
+const fallbackPrompt = `${basePrompt} Keep scriptureText to one or two brief sentences, and write openingScene and reflection in fresh, original wording without reproducing copyrighted devotionals.`;
+
+let { data, candidate, raw } = await requestDevotional(basePrompt, 0.8);
+
+if (!raw && candidate?.finishReason === "RECITATION") {
+  console.warn("Gemini hit RECITATION; retrying with original-wording fallback...");
+  ({ data, candidate, raw } = await requestDevotional(fallbackPrompt, 0.5));
+}
 
 if (!raw) {
   console.error(
