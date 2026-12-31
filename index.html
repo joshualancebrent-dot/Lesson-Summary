@@ -410,5 +410,58 @@
         statusBar.style.alignItems = 'center';
         statusBar.style.marginBottom = '1rem';
 
-        const viewStatus = document.createElement
-        
+        const viewStatus = document.createElement('span');
+        viewStatus.style.fontSize = '0.9rem';
+        viewStatus.style.fontWeight = '600';
+        viewStatus.style.color = 'var(--text-muted)';
+        viewStatus.textContent = latest.theme
+          ? `Theme: ${latest.theme}`
+          : `Devotional (${latest.date})`;
+
+        statusBar.appendChild(viewStatus);
+        feedContainer.appendChild(statusBar);
+
+        const badgeLabel = latest.date === todayStr ? `Today • ${latest.date}` : latest.date;
+        feedContainer.appendChild(createDevotionalCard(latest, badgeLabel));
+
+        if (previousList.length > 0) {
+          const toggleWrapper = document.createElement('div');
+          toggleWrapper.style.textAlign = 'center';
+          toggleWrapper.style.margin = '1.25rem 0';
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = 'btn-primary';
+          toggleBtn.textContent = `View Previous Devotionals (${previousList.length})`;
+
+          const previousContainer = document.createElement('div');
+          previousContainer.id = 'previous-devotionals-list';
+          previousContainer.style.display = 'none';
+          previousContainer.style.marginTop = '1rem';
+
+          previousList.forEach((doc) => {
+            previousContainer.appendChild(createDevotionalCard(doc));
+          });
+
+          toggleBtn.addEventListener('click', () => {
+            const isHidden = previousContainer.style.display === 'none';
+            previousContainer.style.display = isHidden ? 'block' : 'none';
+            toggleBtn.textContent = isHidden
+              ? 'Hide Previous Devotionals'
+              : `View Previous Devotionals (${previousList.length})`;
+          });
+
+          toggleWrapper.appendChild(toggleBtn);
+          feedContainer.appendChild(toggleWrapper);
+          feedContainer.appendChild(previousContainer);
+        }
+      } catch (error) {
+        console.error("Error loading devotional JSON:", error);
+        feedContainer.innerHTML = `<div class="card"><p style="color: red;">Failed to load daily devotional (${error.message}).</p></div>`;
+      }
+    }
+
+    loadDynamicDevotionals();
+  </script>
+</body>
+</html>
