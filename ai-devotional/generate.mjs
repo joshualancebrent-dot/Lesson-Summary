@@ -45,6 +45,15 @@ const systemInstruction = [
   .filter(Boolean)
   .join(" ");
 
+const fallbackSystemInstruction = [
+  `You are ${persona.name}, ${persona.role}.`,
+  `Tone: ${persona.voice}.`,
+  avoidList ? `Never use: ${avoidList}.` : "",
+  structureList ? `Follow this section order: ${structureList}.` : ""
+]
+  .filter(Boolean)
+  .join(" ");
+
 const scriptureHint = targetScripture
   ? ` Anchor around ${targetScripture} unless a closer public-domain passage fits better.`
   : "";
@@ -52,10 +61,10 @@ const scriptureHint = targetScripture
 const endpoint =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
-async function requestDevotional(promptText, temperature) {
+async function requestDevotional(promptText, temperature, sysInstruction) {
   const payload = JSON.stringify({
     systemInstruction: {
-      parts: [{ text: systemInstruction }]
+      parts: [{ text: sysInstruction }]
     },
     contents: [
       {
@@ -106,13 +115,13 @@ async function requestDevotional(promptText, temperature) {
 }
 
 const basePrompt = `Write one devotional entry about this real-life struggle: ${theme}.${scriptureHint} Return JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`;
-const fallbackPrompt = `${basePrompt} Keep scriptureText to one or two brief sentences, and write openingScene and reflection in fresh, original wording without reproducing copyrighted devotionals.`;
+const fallbackPrompt = `${basePrompt} Keep scriptureText to a short paraphrase or one brief sentence, and write openingScene and reflection in fresh, original wording without reproducing copyrighted devotionals.`;
 
-let { data, candidate, raw } = await requestDevotional(basePrompt, 0.8);
+let { data, candidate, raw } = await requestDevotional(basePrompt, 0.8, systemInstruction);
 
-if (!raw && candidate?.finishReason === "RECITATION") {
-  console.warn("Gemini hit RECITATION; retrying with original-wording fallback...");
-  ({ data, candidate, raw } = await requestDevotional(fallbackPrompt, 0.5));
+if (candidate?.finishReason === "RECITATION") {
+  console.warn("Gemini hit RECITATION; retrying with fallback system instruction and prompt...");
+  ({ data, candidate, raw } = await requestDevotional(fallbackPrompt, 0.4, fallbackSystemInstruction));
 }
 
 if (!raw) {
@@ -124,11 +133,17 @@ if (!raw) {
       partsCount: candidate?.content?.parts?.length ?? 0
     })
   );
-  throw new Error("Empty response from Gemini");
+  throw new Error(`Empty response from Gemini (finishReason: ${candidate?.finishReason ?? "unknown"})`);
 }
 
-const cleaned = raw.replace(/^```json\s*|\s*```$/g, "").trim();
-const parsed = JSON.parse(cleaned);
+const cleaned = raw.replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
+const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
+
+if (!parsed?.title || !parsed?.reflection || !parsed?.prayer) {
+  throw new Error("Parsed Gemini JSON is missing required devotional fields");
+}
+
 const output = {
   persona: persona.name,
   theme,
