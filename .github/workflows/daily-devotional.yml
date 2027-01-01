@@ -29,7 +29,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ai-devotional/sample-output.json ai-devotional/history.json
+          git add ai-devotional/sample-output.json ai-devotional/history.json ai-devotional/archive
           if git diff --staged --quiet; then
             echo "No changes to commit."
             exit 0
