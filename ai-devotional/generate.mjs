@@ -6,27 +6,38 @@ if (!apiKey) {
   throw new Error("Set GEMINI_API_KEY in your environment before running generate.mjs");
 }
 
-function getMonthDayKey(date = new Date()) {
+function getDateKeys(date = new Date()) {
+  const year = date.getUTCFullYear();
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");
-  return { month, mmdd: `${month}-${day}` };
+  return {
+    year: String(year),
+    month,
+    mmdd: `${month}-${day}`,
+    yyyymmdd: `${year}-${month}-${day}`
+  };
 }
 
 const planPath = path.join(process.cwd(), "ai-devotional", "reading-plan.json");
 let plannedEntry = null;
 if (fs.existsSync(planPath)) {
   const plan = JSON.parse(fs.readFileSync(planPath, "utf8"));
-  const { month, mmdd } = getMonthDayKey();
-  plannedEntry = plan.dates?.[mmdd] || plan.months?.[month] || null;
+  const { month, mmdd, yyyymmdd } = getDateKeys();
+  plannedEntry =
+    plan.dates?.[yyyymmdd] ||
+    plan.dates?.[mmdd] ||
+    plan.months?.[month] ||
+    null;
 }
 
 const themeArg = process.argv.slice(2).join(" ").trim();
 const theme =
   themeArg ||
+  plannedEntry?.prompt ||
   plannedEntry?.topic ||
   "carrying quiet exhaustion while still trying to pray";
 
-const targetScripture = plannedEntry?.scripture || "";
+const targetScripture = plannedEntry?.passage || plannedEntry?.scripture || "";
 
 const personaPath = path.join(process.cwd(), "ai-devotional", "persona.json");
 const persona = JSON.parse(fs.readFileSync(personaPath, "utf8"));
@@ -167,72 +178,6 @@ if (!parsed?.title || !parsed?.reflection || !parsed?.prayer) {
   throw new Error("Parsed Gemini JSON is missing required devotional fields");
 }
 
-const output = {
-  persona: persona.name,
-  theme,
-  plannedScripture: targetScripture || null,
-  generatedAt: new Date().toISOString(),
-  ...parsed
-};
-
-const outPath = path.join(process.cwd(), "ai-devotional", "sample-output.json");
-fs.writeFileSync(outPath, JSON.stringify(output, null, 2));
-console.log(`Saved ${outPath}`);
-
-const historyPath = path.join(process.cwd(), "ai-devotional", "history.json");
-let history = [];
-if (fs.existsSync(historyPath)) {
-  try {
-    const existing = JSON.parse(fs.readFileSync(historyPath, "utf8"));
-    if (Array.isArray(existing)) history = existing;
-  } catch {
-    history = [];
-  }
-}
-
-const entryDate = output.generatedAt.slice(0, 10);
-history = history.filter((item) => (item.generatedAt || "").slice(0, 10) !== entryDate);
-history.unshift(output);
-history = history.slice(0, 90);
-
-fs.writeFileSync(historyPath, JSON.stringify(history, null, 2));
-console.log(`Updated ${historyPath} (${history.length} entries)`);
-
-const archiveDir = path.join(process.cwd(), "ai-devotional", "archive");
-fs.mkdirSync(archiveDir, { recursive: true });
-
-const year = entryDate.slice(0, 4);
-const mdPath = path.join(archiveDir, `${year}-devotional.md`);
-
-const section = [
-  `## ${entryDate} – ${output.title}`,
-  "",
-  output.scriptureReference
-    ? `Scripture: ${output.scriptureReference}${output.scriptureText ? ` — "${output.scriptureText}"` : ""}`
-    : "",
-  output.openingScene ? output.openingScene : "",
-  output.reflection ? output.reflection : "",
-  output.prayer ? output.prayer : "",
-  ""
-]
-  .filter((line) => line !== "")
-  .join("\n\n");
-
-const header = `# ${year} Daily Devotional\n\n`;
-let existingMd = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, "utf8") : header;
-if (!existingMd.startsWith("# ")) {
-  existingMd = header + existingMd.replace(/^\n+/, "");
-}
-
-const headingPattern = new RegExp(
-  `## ${entryDate} [\\s\\S]*?(?=\\n## \\d{4}-\\d{2}-\\d{2} |$)`,
-  "m"
-);
-
-const updatedMd = headingPattern.test(existingMd)
-  ? existingMd.replace(headingPattern, section.trimEnd())
-  : `${existingMd.trimEnd()}\n\n${section.trimEnd()}\n`;
-
 const targetLangs = {
   tl: "Tagalog",
   ceb: "Cebuano",
@@ -294,7 +239,131 @@ const output = {
   generatedAt: new Date().toISOString(),
   ...parsed,
   translations
-}; 
+};
+
+const outPath = path.join(process.cwd(), "ai-devotional", "sample-output.json");
+fs.writeFileSync(outPath, JSON.stringify(output, null, 2));
+console.log(`Saved ${outPath}`);
+
+const historyPath = path.join(process.cwd(), "ai-devotional", "history.json");
+let history = [];
+if (fs.existsSync(historyPath)) {
+  try {
+    const existing = JSON.parse(fs.readFileSync(historyPath, "utf8"));
+    if (Array.isArray(existing)) history = existing;
+  } catch {
+    history = [];
+  }
+}
+
+const entryDate = output.generatedAt.slice(0, 10);
+history = history.filter((item) => (item.generatedAt || "").slice(0, 10) !== entryDate);
+history.unshift(output);
+history = history.slice(0, 90);
+
+fs.writeFileSync(historyPath, JSON.stringify(history, null, 2));
+console.log(`Updated ${historyPath} (${history.length} entries)`);
+
+const archiveDir = path.join(process.cwd(), "ai-devotional", "archive");
+fs.mkdirSync(archiveDir, { recursive: true });
+
+const year = entryDate.slice(0, 4);
+const mdPath = path.join(archiveDir, `${year}-devotional.md`);
+
+const section = [
+  `## ${entryDate} – ${output.title}`,
+  "",
+  output.scriptureReference
+    ? `Scripture: ${output.scriptureReference}${output.scriptureText ? ` — "${output.scriptureText}"` : ""}`
+    : "",
+  output.openingScene ? output.openingScene : "",
+  output.reflection ? output.reflection : "",
+  output.prayer ? output.prayer : "",
+  ""
+]
+  .filter((line) => line !== "")
+  .join("\n\n");
+
+const header = `# ${year} Daily Devotional\n\n`;
+let existingMd = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, "utf8") : header;
+if (!existingMd.startsWith("# ")) {
+  existingMd = header + existingMd.replace(/^\n+/, "");
+}
+
+const headingPattern = new RegExp(
+  `## ${entryDate} [\\s\\S]*?(?=\\n## \\d{4}-\\d{2}-\\d{2} |$)`,
+  "m"
+);
+
+const updatedMd = headingPattern.test(existingMd)
+  ? existingMd.replace(headingPattern, section.trimEnd())
+  : `${existingMd.trimEnd()}\n\n${section.trimEnd()}\n`;
+
 fs.writeFileSync(mdPath, updatedMd, "utf8");
 console.log(`Updated ${mdPath}`);
-```[cite: 346]
+
+function escapeHtml(text = "") {
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function splitTelegramChunks(text, maxLen = 4000) {
+  if (text.length <= maxLen) return [text];
+  const chunks = [];
+  let remaining = text;
+  while (remaining.length > maxLen) {
+    let cut = remaining.lastIndexOf("\n\n", maxLen);
+    if (cut < maxLen * 0.5) cut = remaining.lastIndexOf("\n", maxLen);
+    if (cut < maxLen * 0.5) cut = maxLen;
+    chunks.push(remaining.slice(0, cut).trim());
+    remaining = remaining.slice(cut).trim();
+  }
+  if (remaining) chunks.push(remaining);
+  return chunks;
+}
+
+const botToken = process.env.TELEGRAM_BOT_TOKEN;
+const channelId = process.env.TELEGRAM_CHANNEL_ID;
+
+if (botToken && channelId) {
+  const scriptureLine = output.scriptureReference
+    ? `\n<em>${escapeHtml(output.scriptureReference)}</em>${
+        output.scriptureText ? ` — “${escapeHtml(output.scriptureText)}”` : ""
+      }`
+    : "";
+
+  const message = [
+    `<b>${escapeHtml(entryDate)} – ${escapeHtml(output.title)}</b>${scriptureLine}`,
+    output.openingScene ? escapeHtml(output.openingScene) : "",
+    output.reflection ? escapeHtml(output.reflection) : "",
+    output.prayer ? `<em>${escapeHtml(output.prayer)}</em>` : ""
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const telegramUrl = `https://api.telegram.org/bot${botToken}/sendMessage`;
+
+  for (const chunk of splitTelegramChunks(message)) {
+    const res = await fetch(telegramUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: channelId,
+        text: chunk,
+        parse_mode: "HTML",
+        disable_web_page_preview: true
+      })
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new Error(`Telegram sendMessage failed (${res.status}): ${errBody}`);
+    }
+  }
+
+  console.log(`Posted ${entryDate} devotional to Telegram (${channelId})`);
+} else {
+  console.log("Skipping Telegram post (TELEGRAM_BOT_TOKEN or TELEGRAM_CHANNEL_ID not set)");
+}
