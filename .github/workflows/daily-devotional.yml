@@ -32,7 +32,14 @@ jobs:
           git add ai-devotional/sample-output.json ai-devotional/history.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
-          else
-            git commit -m "Update daily devotional"
-            git push
+            exit 0
           fi
+          git commit -m "Update daily devotional"
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "Push rejected on attempt $attempt; rebasing on origin/main..."
+            git pull --rebase --autostash origin main
+          done
+          git push
