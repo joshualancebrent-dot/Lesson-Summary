@@ -116,12 +116,35 @@ async function requestDevotional(promptText, temperature, sysInstruction) {
 
 const basePrompt = `Write one devotional entry about this real-life struggle: ${theme}.${scriptureHint} Return JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`;
 const fallbackPrompt = `${basePrompt} Keep scriptureText to a short paraphrase or one brief sentence, and write openingScene and reflection in fresh, original wording without reproducing copyrighted devotionals.`;
+const thirdPassPrompt = `Write an original short devotional reflection on "${theme}". Do not cite a specific Bible translation name or quote long passages; summarize the core idea briefly in scriptureText. Return strictly JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`;
 
-let { data, candidate, raw } = await requestDevotional(basePrompt, 0.8, systemInstruction);
+const passes = [
+  { label: "primary", prompt: basePrompt, temp: 0.8, sys: systemInstruction },
+  { label: "recitation-fallback-1", prompt: fallbackPrompt, temp: 0.4, sys: fallbackSystemInstruction },
+  { label: "recitation-fallback-2", prompt: thirdPassPrompt, temp: 0.3, sys: fallbackSystemInstruction }
+];
 
-if (candidate?.finishReason === "RECITATION") {
-  console.warn("Gemini hit RECITATION; retrying with fallback system instruction and prompt...");
-  ({ data, candidate, raw } = await requestDevotional(fallbackPrompt, 0.4, fallbackSystemInstruction));
+let data;
+let candidate;
+let raw = "";
+
+for (let i = 0; i < passes.length; i++) {
+  const pass = passes[i];
+  const res = await requestDevotional(pass.prompt, pass.temp, pass.sys);
+  data = res.data;
+  candidate = res.candidate;
+  raw = res.raw;
+
+  if (raw && candidate?.finishReason !== "RECITATION") {
+    console.log(`Generated devotional on pass: ${pass.label}`);
+    break;
+  }
+
+  if (i < passes.length - 1) {
+    console.warn(
+      `Pass "${pass.label}" ended with finishReason=${candidate?.finishReason ?? "unknown"} and parts=${candidate?.content?.parts?.length ?? 0}; trying next pass...`
+    );
+  }
 }
 
 if (!raw) {
