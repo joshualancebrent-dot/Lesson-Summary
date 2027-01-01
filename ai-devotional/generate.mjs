@@ -233,6 +233,68 @@ const updatedMd = headingPattern.test(existingMd)
   ? existingMd.replace(headingPattern, section.trimEnd())
   : `${existingMd.trimEnd()}\n\n${section.trimEnd()}\n`;
 
+const targetLangs = {
+  tl: "Tagalog",
+  ceb: "Cebuano",
+  ilo: "Ilocano",
+  war: "Waray"
+};
+
+async function translateDevotional(entry) {
+  const prompt = [
+    "Translate this devotional JSON into natural, reverent Tagalog (tl), Cebuano (ceb), Ilocano (ilo), and Waray (war).",
+    "Keep the prose human-paced and faithful to the meaning without stiff literal phrasing.",
+    "Return JSON only with keys tl, ceb, ilo, war; each value must have keys title, reflection, prayer.",
+    JSON.stringify({
+      title: entry.title,
+      openingScene: entry.openingScene || "",
+      reflection: entry.reflection,
+      prayer: entry.prayer
+    })
+  ].join("\n\n");
+
+  const res = await requestDevotional(
+    prompt,
+    0.5,
+    "You are a faithful literary translator for Philippine Christian devotionals. Output valid JSON only."
+  );
+
+  const rawText = res.raw || "";
+  if (!rawText || res.candidate?.finishReason === "RECITATION") return {};
+
+  const cleanedText = rawText.replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
+  const match = cleanedText.match(/\{[\s\S]*\}/);
+  const blocks = JSON.parse(match ? match[0] : cleanedText);
+
+  const normalizedBlocks = {};
+  for (const code of Object.keys(targetLangs)) {
+    const b = blocks?.[code];
+    if (b && (b.title || b.reflection || b.prayer)) {
+      normalizedBlocks[code] = {
+        title: String(b.title || entry.title).trim(),
+        reflection: String(b.reflection || "").trim(),
+        prayer: String(b.prayer || "").trim()
+      };
+    }
+  }
+  return normalizedBlocks;
+}
+
+let translations = {};
+try {
+  translations = await translateDevotional(parsed);
+} catch (err) {
+  console.warn(`Translation pass skipped: ${err.message}`);
+}
+
+const output = {
+  persona: persona.name,
+  theme,
+  plannedScripture: targetScripture || null,
+  generatedAt: new Date().toISOString(),
+  ...parsed,
+  translations
+}; 
 fs.writeFileSync(mdPath, updatedMd, "utf8");
 console.log(`Updated ${mdPath}`);
 ```[cite: 346]
