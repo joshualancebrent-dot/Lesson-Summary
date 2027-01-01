@@ -8,6 +8,234 @@
 
   <title>DayBreak</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .devo-status-bar {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .devo-nav-left {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .devo-nav-btn {
+      appearance: none;
+      border: 1px solid rgba(30, 30, 45, 0.18);
+      background: #ffffff;
+      color: #1e1e2d;
+      border-radius: 8px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      line-height: 1.2;
+    }
+
+    .devo-nav-btn:hover:not(:disabled) {
+      background: #f1f5f9;
+    }
+
+    .devo-nav-btn[aria-expanded="true"] {
+      border-color: var(--accent, #2563eb);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    .devo-nav-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .devo-archive-popover {
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      left: 0;
+      z-index: 60;
+      width: min(640px, calc(100vw - 2rem));
+      max-height: min(440px, 70vh);
+      background: #ffffff;
+      color: #1e1e2d;
+      border: 1px solid rgba(30, 30, 45, 0.16);
+      border-radius: 12px;
+      box-shadow: 0 16px 38px rgba(15, 23, 42, 0.18);
+      overflow: hidden;
+      display: none;
+    }
+
+    .devo-archive-popover.open {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .devo-popover-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.65rem 0.9rem;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .devo-popover-close {
+      appearance: none;
+      border: none;
+      background: transparent;
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+      color: #475569;
+      padding: 0.1rem 0.35rem;
+      border-radius: 6px;
+    }
+
+    .devo-popover-close:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .devo-popover-body {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      min-height: 240px;
+      max-height: 380px;
+      overflow: hidden;
+    }
+
+    .devo-month-pane {
+      border-right: 1px solid #e2e8f0;
+      overflow-y: auto;
+      padding: 0.4rem;
+      background: #f8fafc;
+    }
+
+    .devo-day-pane {
+      overflow-y: auto;
+      padding: 0.5rem;
+    }
+
+    .devo-back-btn {
+      display: none;
+      width: 100%;
+      text-align: left;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #0f172a;
+      border-radius: 8px;
+      padding: 0.5rem 0.7rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+    }
+
+    .devo-month-item,
+    .devo-day-item {
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      color: #1e1e2d;
+    }
+
+    .devo-month-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.55rem 0.65rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 0.2rem;
+    }
+
+    .devo-month-item:hover,
+    .devo-month-item.active {
+      background: #e0e7ff;
+      color: #1e1e2d;
+    }
+
+    .devo-month-count {
+      font-size: 0.75rem;
+      color: #475569;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 0.05rem 0.45rem;
+    }
+
+    .devo-day-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid transparent;
+      margin-bottom: 0.35rem;
+    }
+
+    .devo-day-item:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .devo-day-item.active {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+
+    .devo-day-meta {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .devo-day-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    @media (max-width: 639px) {
+      .devo-archive-popover {
+        width: calc(100vw - 1.5rem);
+        left: 0;
+      }
+
+      .devo-popover-body {
+        grid-template-columns: 1fr;
+      }
+
+      .devo-archive-popover[data-mobile-view="months"] .devo-day-pane {
+        display: none;
+      }
+
+      .devo-archive-popover[data-mobile-view="days"] .devo-month-pane {
+        display: none;
+      }
+
+      .devo-archive-popover[data-mobile-view="days"] .devo-back-btn {
+        display: block;
+      }
+
+      .devo-month-pane {
+        border-right: none;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -264,6 +492,15 @@
       return `${year}-${month}-${day}`;
     }
 
+    function formatMonthLabel(ymKey) {
+      const parts = ymKey.split('-');
+      if (parts.length !== 2) return ymKey;
+      const year = Number(parts[0]);
+      const monthIdx = Number(parts[1]) - 1;
+      const dt = new Date(Date.UTC(year, monthIdx, 1));
+      return dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    }
+
     function createDevotionalCard(d, badgeOverride = null) {
       const langs = getAvailableDevoLangs(d);
       let activeLang = langs.includes('en') ? 'en' : langs[0];
@@ -398,63 +635,243 @@
         }
 
         const normalized = items.map(normalizeDevotionalItem);
-        const latest = normalized[0];
-        const previousList = normalized.slice(1);
         const todayStr = getLocalTodayString();
+
+        // Group entries by YYYY-MM for archive navigation
+        const monthsMap = new Map();
+        normalized.forEach((entry, idx) => {
+          const ym = /^\d{4}-\d{2}/.test(entry.date) ? entry.date.slice(0, 7) : 'Archive';
+          if (!monthsMap.has(ym)) monthsMap.set(ym, []);
+          monthsMap.get(ym).push({ entry, idx });
+        });
+        const monthKeys = Array.from(monthsMap.keys());
+
+        const hashMatch = (window.location.hash || '').match(/^#(\d{4}-\d{2}-\d{2})$/);
+        let currentIndex = 0;
+        if (hashMatch) {
+          const foundIdx = normalized.findIndex(item => item.date === hashMatch[1]);
+          if (foundIdx >= 0) currentIndex = foundIdx;
+        }
 
         feedContainer.innerHTML = '';
 
+        // Top bar: upper-left Previous/Archive + 1-day step controls, right theme/date status
         const statusBar = document.createElement('div');
-        statusBar.style.display = 'flex';
-        statusBar.style.justifyContent = 'space-between';
-        statusBar.style.alignItems = 'center';
-        statusBar.style.marginBottom = '1rem';
+        statusBar.className = 'devo-status-bar';
+
+        const navLeft = document.createElement('div');
+        navLeft.className = 'devo-nav-left';
+
+        const archiveBtn = document.createElement('button');
+        archiveBtn.type = 'button';
+        archiveBtn.className = 'devo-nav-btn';
+        archiveBtn.textContent = 'Previous ▾';
+        archiveBtn.setAttribute('aria-expanded', 'false');
+        archiveBtn.setAttribute('aria-haspopup', 'true');
+
+        const stepBackBtn = document.createElement('button');
+        stepBackBtn.type = 'button';
+        stepBackBtn.className = 'devo-nav-btn';
+        stepBackBtn.textContent = '← 1 Day';
+        stepBackBtn.title = 'Step back one devotional entry';
+
+        const stepForwardBtn = document.createElement('button');
+        stepForwardBtn.type = 'button';
+        stepForwardBtn.className = 'devo-nav-btn';
+        stepForwardBtn.textContent = 'Newer →';
+        stepForwardBtn.title = 'Step forward one devotional entry';
+
+        const popover = document.createElement('div');
+        popover.className = 'devo-archive-popover';
+        popover.setAttribute('role', 'dialog');
+        popover.setAttribute('aria-label', 'Devotional archive by month and day');
+        popover.dataset.mobileView = 'months';
+
+        const popoverHeader = document.createElement('div');
+        popoverHeader.className = 'devo-popover-header';
+        popoverHeader.innerHTML = `<span>Jump to Date</span>`;
+
+        const popoverClose = document.createElement('button');
+        popoverClose.type = 'button';
+        popoverClose.className = 'devo-popover-close';
+        popoverClose.setAttribute('aria-label', 'Close archive');
+        popoverClose.innerHTML = '&times;';
+        popoverHeader.appendChild(popoverClose);
+
+        const popoverBody = document.createElement('div');
+        popoverBody.className = 'devo-popover-body';
+
+        const monthPane = document.createElement('div');
+        monthPane.className = 'devo-month-pane';
+
+        const dayPane = document.createElement('div');
+        dayPane.className = 'devo-day-pane';
+
+        const backToMonthsBtn = document.createElement('button');
+        backToMonthsBtn.type = 'button';
+        backToMonthsBtn.className = 'devo-back-btn';
+        backToMonthsBtn.textContent = '← Back to months';
+        dayPane.appendChild(backToMonthsBtn);
+
+        const dayListEl = document.createElement('div');
+        dayPane.appendChild(dayListEl);
+
+        popoverBody.appendChild(monthPane);
+        popoverBody.appendChild(dayPane);
+        popover.appendChild(popoverHeader);
+        popover.appendChild(popoverBody);
+
+        navLeft.appendChild(archiveBtn);
+        navLeft.appendChild(stepBackBtn);
+        navLeft.appendChild(stepForwardBtn);
+        navLeft.appendChild(popover);
 
         const viewStatus = document.createElement('span');
         viewStatus.style.fontSize = '0.9rem';
         viewStatus.style.fontWeight = '600';
         viewStatus.style.color = 'var(--text-muted)';
-        viewStatus.textContent = latest.theme
-          ? `Theme: ${latest.theme}`
-          : `Devotional (${latest.date})`;
 
+        statusBar.appendChild(navLeft);
         statusBar.appendChild(viewStatus);
         feedContainer.appendChild(statusBar);
 
-        const badgeLabel = latest.date === todayStr ? `Today • ${latest.date}` : latest.date;
-        feedContainer.appendChild(createDevotionalCard(latest, badgeLabel));
+        const cardSlot = document.createElement('div');
+        cardSlot.id = 'active-devotional-slot';
+        feedContainer.appendChild(cardSlot);
 
-        if (previousList.length > 0) {
-          const toggleWrapper = document.createElement('div');
-          toggleWrapper.style.textAlign = 'center';
-          toggleWrapper.style.margin = '1.25rem 0';
+        let selectedMonthKey = /^\d{4}-\d{2}/.test(normalized[currentIndex].date)
+          ? normalized[currentIndex].date.slice(0, 7)
+          : monthKeys[0];
 
-          const toggleBtn = document.createElement('button');
-          toggleBtn.type = 'button';
-          toggleBtn.className = 'btn-primary';
-          toggleBtn.textContent = `View Previous Devotionals (${previousList.length})`;
-
-          const previousContainer = document.createElement('div');
-          previousContainer.id = 'previous-devotionals-list';
-          previousContainer.style.display = 'none';
-          previousContainer.style.marginTop = '1rem';
-
-          previousList.forEach((doc) => {
-            previousContainer.appendChild(createDevotionalCard(doc));
-          });
-
-          toggleBtn.addEventListener('click', () => {
-            const isHidden = previousContainer.style.display === 'none';
-            previousContainer.style.display = isHidden ? 'block' : 'none';
-            toggleBtn.textContent = isHidden
-              ? 'Hide Previous Devotionals'
-              : `View Previous Devotionals (${previousList.length})`;
-          });
-
-          toggleWrapper.appendChild(toggleBtn);
-          feedContainer.appendChild(toggleWrapper);
-          feedContainer.appendChild(previousContainer);
+        function closePopover() {
+          popover.classList.remove('open');
+          archiveBtn.setAttribute('aria-expanded', 'false');
         }
+
+        function renderDaysForMonth(ymKey) {
+          selectedMonthKey = ymKey;
+          monthPane.querySelectorAll('.devo-month-item').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.month === ymKey);
+          });
+
+          const entries = monthsMap.get(ymKey) || [];
+          dayListEl.innerHTML = '';
+
+          entries.forEach(({ entry, idx }) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'devo-day-item' + (idx === currentIndex ? ' active' : '');
+
+            const meta = document.createElement('span');
+            meta.className = 'devo-day-meta';
+            meta.textContent = entry.date;
+
+            const title = document.createElement('span');
+            title.className = 'devo-day-title';
+            title.textContent = entry.en?.title || 'Untitled Devotional';
+
+            btn.appendChild(meta);
+            btn.appendChild(title);
+
+            btn.addEventListener('click', () => {
+              renderAtIndex(idx, { syncHash: true });
+              closePopover();
+            });
+
+            dayListEl.appendChild(btn);
+          });
+        }
+
+        function buildMonthList() {
+          monthPane.innerHTML = '';
+          monthKeys.forEach(ymKey => {
+            const count = (monthsMap.get(ymKey) || []).length;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'devo-month-item';
+            btn.dataset.month = ymKey;
+            btn.innerHTML = `<span>${formatMonthLabel(ymKey)}</span><span class="devo-month-count">${count}</span>`;
+            btn.addEventListener('click', () => {
+              renderDaysForMonth(ymKey);
+              popover.dataset.mobileView = 'days';
+            });
+            monthPane.appendChild(btn);
+          });
+        }
+
+        function renderAtIndex(idx, { syncHash = false } = {}) {
+          currentIndex = Math.max(0, Math.min(normalized.length - 1, idx));
+          const current = normalized[currentIndex];
+
+          viewStatus.textContent = current.theme
+            ? `Theme: ${current.theme}`
+            : `Devotional (${current.date})`;
+
+          const badgeLabel =
+            currentIndex === 0 && current.date === todayStr
+              ? `Today • ${current.date}`
+              : current.date;
+
+          cardSlot.innerHTML = '';
+          cardSlot.appendChild(createDevotionalCard(current, badgeLabel));
+
+          stepBackBtn.disabled = currentIndex >= normalized.length - 1;
+          stepForwardBtn.disabled = currentIndex <= 0;
+
+          if (syncHash && /^\d{4}-\d{2}-\d{2}$/.test(current.date)) {
+            history.replaceState(null, '', `#${current.date}`);
+          }
+
+          const ym = /^\d{4}-\d{2}/.test(current.date) ? current.date.slice(0, 7) : monthKeys[0];
+          renderDaysForMonth(ym);
+        }
+
+        buildMonthList();
+        renderAtIndex(currentIndex, { syncHash: false });
+
+        archiveBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          const willOpen = !popover.classList.contains('open');
+          if (willOpen) {
+            popover.dataset.mobileView = 'months';
+            renderDaysForMonth(selectedMonthKey);
+            popover.classList.add('open');
+            archiveBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            closePopover();
+          }
+        });
+
+        backToMonthsBtn.addEventListener('click', () => {
+          popover.dataset.mobileView = 'months';
+        });
+
+        popoverClose.addEventListener('click', closePopover);
+
+        stepBackBtn.addEventListener('click', () => {
+          if (currentIndex < normalized.length - 1) {
+            renderAtIndex(currentIndex + 1, { syncHash: true });
+          }
+        });
+
+        stepForwardBtn.addEventListener('click', () => {
+          if (currentIndex > 0) {
+            renderAtIndex(currentIndex - 1, { syncHash: true });
+          }
+        });
+
+        document.addEventListener('click', (event) => {
+          if (!popover.classList.contains('open')) return;
+          if (!navLeft.contains(event.target)) {
+            closePopover();
+          }
+        });
+
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && popover.classList.contains('open')) {
+            closePopover();
+          }
+        });
       } catch (error) {
         console.error("Error loading devotional JSON:", error);
         feedContainer.innerHTML = `<div class="card"><p style="color: red;">Failed to load daily devotional (${error.message}).</p></div>`;
