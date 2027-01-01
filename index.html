@@ -638,17 +638,34 @@
         cleanEmDashes(item.reflection || '')
       ].filter(Boolean).join('\n\n');
 
+      const blocks = {
+        en: {
+          title: cleanEmDashes(item.title || 'Untitled Devotional'),
+          reflection: combinedReflection,
+          prayer: cleanEmDashes(item.prayer || '')
+        }
+      };
+
+      const tr = item.translations && typeof item.translations === 'object' ? item.translations : {};
+      ['tl', 'ceb', 'ilo', 'war'].forEach((code) => {
+        const src = tr[code];
+        if (src && (src.title || src.reflection || src.prayer)) {
+          const joined = cleanEmDashes(src.reflection || '');
+          blocks[code] = {
+            title: cleanEmDashes(src.title || item.title || 'Untitled Devotional'),
+            reflection: joined || combinedReflection,
+            prayer: cleanEmDashes(src.prayer || item.prayer || '')
+          };
+        }
+      });
+
       return {
         date: dateStr,
         theme: item.theme ? cleanEmDashes(item.theme) : '',
         authorName: item.persona || 'DayBreak AI',
         scriptureRef: item.scriptureReference || '',
         scriptureQuote: cleanEmDashes(item.scriptureText || ''),
-        en: {
-          title: cleanEmDashes(item.title || 'Untitled Devotional'),
-          reflection: combinedReflection,
-          prayer: cleanEmDashes(item.prayer || '')
-        }
+        ...blocks
       };
     }
 
