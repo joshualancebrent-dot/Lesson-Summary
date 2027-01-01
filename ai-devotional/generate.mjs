@@ -197,3 +197,42 @@ history = history.slice(0, 90);
 
 fs.writeFileSync(historyPath, JSON.stringify(history, null, 2));
 console.log(`Updated ${historyPath} (${history.length} entries)`);
+
+const archiveDir = path.join(process.cwd(), "ai-devotional", "archive");
+fs.mkdirSync(archiveDir, { recursive: true });
+
+const year = entryDate.slice(0, 4);
+const mdPath = path.join(archiveDir, `${year}-devotional.md`);
+
+const section = [
+  `## ${entryDate} – ${output.title}`,
+  "",
+  output.scriptureReference
+    ? `Scripture: ${output.scriptureReference}${output.scriptureText ? ` — "${output.scriptureText}"` : ""}`
+    : "",
+  output.openingScene ? output.openingScene : "",
+  output.reflection ? output.reflection : "",
+  output.prayer ? output.prayer : "",
+  ""
+]
+  .filter((line) => line !== "")
+  .join("\n\n");
+
+const header = `# ${year} Daily Devotional\n\n`;
+let existingMd = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, "utf8") : header;
+if (!existingMd.startsWith("# ")) {
+  existingMd = header + existingMd.replace(/^\n+/, "");
+}
+
+const headingPattern = new RegExp(
+  `## ${entryDate} [\\s\\S]*?(?=\\n## \\d{4}-\\d{2}-\\d{2} |$)`,
+  "m"
+);
+
+const updatedMd = headingPattern.test(existingMd)
+  ? existingMd.replace(headingPattern, section.trimEnd())
+  : `${existingMd.trimEnd()}\n\n${section.trimEnd()}\n`;
+
+fs.writeFileSync(mdPath, updatedMd, "utf8");
+console.log(`Updated ${mdPath}`);
+```[cite: 346]
