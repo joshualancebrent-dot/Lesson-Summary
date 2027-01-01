@@ -37,8 +37,7 @@ const structureList = Array.isArray(persona.structure) ? persona.structure.join(
 const systemInstruction = [
   `You are ${persona.name}, ${persona.role}.`,
   `Tone: ${persona.voice}.`,
-  `Use public-domain Scripture from ${persona.bible_translation}.`,
-  "Align the spiritual focus with Christlike character themes inspired by To Be Like Jesus without quoting copyrighted book passages.",
+  "Write original reflections focused on Christlike character, patience, and practical daily faith.",
   avoidList ? `Never use: ${avoidList}.` : "",
   structureList ? `Follow this section order: ${structureList}.` : ""
 ]
@@ -48,6 +47,7 @@ const systemInstruction = [
 const fallbackSystemInstruction = [
   `You are ${persona.name}, ${persona.role}.`,
   `Tone: ${persona.voice}.`,
+  "Write completely original prose in your own words. Summarize scripture ideas instead of quoting verses verbatim.",
   avoidList ? `Never use: ${avoidList}.` : "",
   structureList ? `Follow this section order: ${structureList}.` : ""
 ]
@@ -55,7 +55,7 @@ const fallbackSystemInstruction = [
   .join(" ");
 
 const scriptureHint = targetScripture
-  ? ` Anchor around ${targetScripture} unless a closer public-domain passage fits better.`
+  ? ` Anchor around the themes of ${targetScripture}.`
   : "";
 
 const endpoint =
@@ -114,14 +114,14 @@ async function requestDevotional(promptText, temperature, sysInstruction) {
   return { data, candidate, raw };
 }
 
-const basePrompt = `Write one devotional entry about this real-life struggle: ${theme}.${scriptureHint} Return JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`;
-const fallbackPrompt = `${basePrompt} Keep scriptureText to a short paraphrase or one brief sentence, and write openingScene and reflection in fresh, original wording without reproducing copyrighted devotionals.`;
-const thirdPassPrompt = `Write an original short devotional reflection on "${theme}". Do not cite a specific Bible translation name or quote long passages; summarize the core idea briefly in scriptureText. Return strictly JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`;
+const basePrompt = `Write one devotional entry about this real-life struggle: ${theme}.${scriptureHint} In scriptureText, put a brief 1-sentence summary or short quote from a public-domain Bible translation. Return JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`;
+const fallbackPrompt = `Write one original devotional entry about "${theme}".${scriptureHint} Do not quote any book or Bible translation verbatim; in scriptureText, write a 1-sentence original paraphrase of the passage's message. Return JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`;
+const thirdPassPrompt = `Write a short, original personal journal entry about "${theme}" written from lived experience. Keep scriptureReference brief (book and chapter:verse only) and summarize the core encouragement in your own words inside scriptureText. Return JSON with keys title, scriptureReference, scriptureText, openingScene, reflection, prayer.`;
 
 const passes = [
-  { label: "primary", prompt: basePrompt, temp: 0.8, sys: systemInstruction },
-  { label: "recitation-fallback-1", prompt: fallbackPrompt, temp: 0.4, sys: fallbackSystemInstruction },
-  { label: "recitation-fallback-2", prompt: thirdPassPrompt, temp: 0.3, sys: fallbackSystemInstruction }
+  { label: "primary", prompt: basePrompt, temp: 0.85, sys: systemInstruction },
+  { label: "recitation-fallback-1", prompt: fallbackPrompt, temp: 0.95, sys: fallbackSystemInstruction },
+  { label: "recitation-fallback-2", prompt: thirdPassPrompt, temp: 1.0, sys: fallbackSystemInstruction }
 ];
 
 let data;
