@@ -57,6 +57,34 @@
       cursor: not-allowed;
     }
 
+    .subscribe-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      background: #0088cc;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .subscribe-btn:hover {
+      background: #0077b5;
+    }
+
+    .devo-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.5rem;
+    }
+
     .devo-archive-popover {
       position: absolute;
       top: calc(100% + 0.5rem);
@@ -318,14 +346,34 @@
         <div class="hero-buttons">
           <button class="btn-primary" onclick="switchTab('sabbath')">Read Today's Lesson</button>
           <button class="btn-secondary" onclick="switchTab('devotional')">Start the Devotional</button>
+          <a
+            href="https://t.me/your_devotional_channel"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="subscribe-btn"
+          >
+            Subscribe on Telegram
+          </a>
         </div>
       </div>
     </section>
 
     <!-- Devotional Tab -->
     <section id="devotional" class="tab-panel">
-      <h2>Daily Devotional</h2>
-      <p class="subtitle">Scripture, reflections, and prayers for your morning quiet time.</p>
+      <div class="devo-header-row">
+        <div>
+          <h2>Daily Devotional</h2>
+          <p class="subtitle">Scripture, reflections, and prayers for your morning quiet time.</p>
+        </div>
+        <a
+          href="https://t.me/your_devotional_channel"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="subscribe-btn"
+        >
+          Subscribe on Telegram
+        </a>
+      </div>
       <div id="devotional-feed" style="width: 100%; text-align: left;">
         <div class="card"><p>Loading daily devotionals...</p></div>
       </div>
@@ -356,7 +404,7 @@
   </main>
 
   <footer>
-    <p>&copy; 2026 Daybreak Lessons. All rights reserved.</p>
+    <p>&copy; 2027 Daybreak Lessons. All rights reserved.</p>
   </footer>
 
   <!-- Login Modal Overlay -->
